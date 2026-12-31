@@ -1,0 +1,545 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Password Strength Checker</title>
+
+<style>
+
+/* GENERAL DESIGN */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* MAIN CONTAINER */
+
+.container {
+    width: 100%;
+    max-width: 480px;
+    background: #1e293b;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px #0005;
+}
+
+h1 {
+    text-align: center;
+    color: #38bdf8;
+    font-size: 27px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #cbd5e1;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* PASSWORD INPUT */
+
+label {
+    display: block;
+    margin: 25px 0 10px;
+    font-weight: bold;
+}
+
+.input-box {
+    display: flex;
+    gap: 8px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px;
+    border-radius: 7px;
+    border: 1px solid #64748b;
+    background: #0f172a;
+    color: white;
+    font-size: 15px;
+}
+
+input:focus {
+    outline: 2px solid #38bdf8;
+}
+
+/* BUTTONS */
+
+button {
+    border: none;
+    border-radius: 7px;
+    padding: 12px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.show-btn {
+    background: #334155;
+    color: white;
+}
+
+/* STRENGTH METER */
+
+.progress-container {
+    height: 12px;
+    background: #475569;
+    border-radius: 10px;
+    margin-top: 22px;
+    overflow: hidden;
+}
+
+#strength-bar {
+    height: 100%;
+    width: 0%;
+    background: #64748b;
+    transition: 0.3s;
+}
+
+#strength {
+    text-align: center;
+    font-size: 18px;
+    margin: 15px 0;
+}
+
+/* REQUIREMENT CHECKLIST */
+
+h3 {
+    color: #38bdf8;
+    font-size: 16px;
+    margin-top: 25px;
+}
+
+ul {
+    padding-left: 0;
+    list-style: none;
+    line-height: 2;
+    font-size: 14px;
+}
+
+li {
+    color: #f87171;
+}
+
+li.valid {
+    color: #4ade80;
+}
+
+/* SUGGESTIONS */
+
+#suggestion {
+    background: #0f172a;
+    padding: 14px;
+    border-radius: 8px;
+    color: #cbd5e1;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* GENERATOR AND CLEAR BUTTONS */
+
+.generate-btn {
+    width: 100%;
+    margin-top: 20px;
+    background: #0284c7;
+    color: white;
+    font-size: 15px;
+}
+
+.clear-btn {
+    width: 100%;
+    margin-top: 10px;
+    background: #334155;
+    color: white;
+}
+
+.footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 25px;
+    line-height: 1.5;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🔐 Password Strength Checker</h1>
+
+    <p class="subtitle">
+        Check your password security and create
+        stronger passwords.
+    </p>
+
+    <!-- PASSWORD INPUT -->
+
+    <label for="password">Enter Your Password</label>
+
+    <div class="input-box">
+
+        <input
+            type="password"
+            id="password"
+            placeholder="Enter your password"
+            oninput="checkPassword()"
+            autocomplete="off"
+            spellcheck="false"
+        >
+
+        <button
+            type="button"
+            class="show-btn"
+            id="showButton"
+            onclick="togglePassword()"
+        >
+            Show
+        </button>
+
+    </div>
+
+    <!-- STRENGTH METER -->
+
+    <div class="progress-container">
+
+        <div id="strength-bar"></div>
+
+    </div>
+
+    <div id="strength" aria-live="polite">
+        Enter a password
+    </div>
+
+    <!-- REQUIREMENTS -->
+
+    <h3>Password Requirements</h3>
+
+    <ul>
+
+        <li id="length">✗ At least 12 characters</li>
+
+        <li id="upper">✗ Uppercase letter (A-Z)</li>
+
+        <li id="lower">✗ Lowercase letter (a-z)</li>
+
+        <li id="number">✗ Number (0-9)</li>
+
+        <li id="special">✗ Special character (!@#$)</li>
+
+    </ul>
+
+    <!-- SUGGESTIONS -->
+
+    <h3>Security Suggestions</h3>
+
+    <div id="suggestion" aria-live="polite">
+        Enter a password to receive suggestions.
+    </div>
+
+    <!-- GENERATOR -->
+
+    <button
+        type="button"
+        class="generate-btn"
+        onclick="generatePassword()"
+    >
+        Generate Strong Password
+    </button>
+
+    <button
+        type="button"
+        class="clear-btn"
+        onclick="clearPassword()"
+    >
+        Clear Password
+    </button>
+
+    <div class="footer">
+        Password Strength Checker<br>
+        Cyber Security Final Project
+    </div>
+
+</div>
+
+<script>
+
+// UPDATE REQUIREMENT CHECKLIST
+
+function updateRequirement(id, condition, label) {
+
+    const element = document.getElementById(id);
+
+    element.className = condition ? "valid" : "";
+
+    element.textContent =
+        (condition ? "✓ " : "✗ ") + label;
+
+}
+
+
+// MAIN PASSWORD ANALYSIS FUNCTION
+
+function checkPassword() {
+
+    const password =
+        document.getElementById("password").value;
+
+    const bar =
+        document.getElementById("strength-bar");
+
+    const strength =
+        document.getElementById("strength");
+
+    const suggestion =
+        document.getElementById("suggestion");
+
+    // RESET WHEN EMPTY
+
+    if (password.length === 0) {
+
+        bar.style.width = "0%";
+
+        strength.textContent = "Enter a password";
+        strength.style.color = "#cbd5e1";
+
+        suggestion.textContent =
+            "Enter a password to receive suggestions.";
+
+        updateRequirement("length", false, "At least 12 characters");
+        updateRequirement("upper", false, "Uppercase letter (A-Z)");
+        updateRequirement("lower", false, "Lowercase letter (a-z)");
+        updateRequirement("number", false, "Number (0-9)");
+        updateRequirement("special", false, "Special character (!@#$)");
+
+        return;
+    }
+
+    // CHECK PASSWORD CONDITIONS
+
+    const checks = {
+
+        length: password.length >= 12,
+
+        upper: /[A-Z]/.test(password),
+
+        lower: /[a-z]/.test(password),
+
+        number: /[0-9]/.test(password),
+
+        special: /[^A-Za-z0-9]/.test(password)
+
+    };
+
+    // UPDATE CHECKLIST
+
+    updateRequirement("length", checks.length, "At least 12 characters");
+
+    updateRequirement("upper", checks.upper, "Uppercase letter (A-Z)");
+
+    updateRequirement("lower", checks.lower, "Lowercase letter (a-z)");
+
+    updateRequirement("number", checks.number, "Number (0-9)");
+
+    updateRequirement("special", checks.special, "Special character (!@#$)");
+
+    // CALCULATE SCORE
+
+    let score = Object.values(checks).filter(Boolean).length;
+
+    // DETECT COMMON WEAK PATTERNS
+
+    const commonPattern =
+        /password|qwerty|admin|12345|abcdef/i.test(password);
+
+    if (commonPattern) {
+        score = Math.max(0, score - 2);
+    }
+
+    // DETERMINE STRENGTH
+
+    let result;
+    let color;
+    let width;
+
+    if (password.length < 8 || score <= 1) {
+
+        result = "Very Weak";
+        color = "#ef4444";
+        width = "20%";
+
+    }
+    else if (score === 2) {
+
+        result = "Weak";
+        color = "#f97316";
+        width = "40%";
+
+    }
+    else if (score === 3) {
+
+        result = "Medium";
+        color = "#eab308";
+        width = "60%";
+
+    }
+    else if (score === 4) {
+
+        result = "Strong";
+        color = "#22c55e";
+        width = "80%";
+
+    }
+    else {
+
+        result = "Very Strong";
+        color = "#10b981";
+        width = "100%";
+
+    }
+
+    // DISPLAY RESULT
+
+    strength.textContent = "Password Strength: " + result;
+
+    strength.style.color = color;
+
+    bar.style.width = width;
+
+    bar.style.backgroundColor = color;
+
+    // DISPLAY SECURITY SUGGESTIONS
+
+    let tips = [];
+
+    if (!checks.length) {
+        tips.push("Use at least 12 characters.");
+    }
+
+    if (!checks.upper) {
+        tips.push("Add uppercase letters.");
+    }
+
+    if (!checks.lower) {
+        tips.push("Add lowercase letters.");
+    }
+
+    if (!checks.number) {
+        tips.push("Include numbers.");
+    }
+
+    if (!checks.special) {
+        tips.push("Include special characters.");
+    }
+
+    if (commonPattern) {
+        tips.push("Avoid common words and predictable sequences.");
+    }
+
+    if (tips.length === 0) {
+
+        suggestion.textContent =
+            "Great! All basic requirements are satisfied. " +
+            "Use a unique password for every account.";
+
+    }
+    else {
+
+        suggestion.textContent = tips.join(" ");
+
+    }
+
+}
+
+
+// SHOW AND HIDE PASSWORD
+
+function togglePassword() {
+
+    const password =
+        document.getElementById("password");
+
+    const button =
+        document.getElementById("showButton");
+
+    if (password.type === "password") {
+
+        password.type = "text";
+        button.textContent = "Hide";
+
+    }
+    else {
+
+        password.type = "password";
+        button.textContent = "Show";
+
+    }
+
+}
+
+
+// GENERATE RANDOM PASSWORD
+
+function generatePassword() {
+
+    const characters =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
+        "abcdefghijklmnopqrstuvwxyz" +
+        "0123456789!@#$%^&*";
+
+    const randomValues = new Uint32Array(16);
+
+    crypto.getRandomValues(randomValues);
+
+    let newPassword = "";
+
+    for (let i = 0; i < 16; i++) {
+
+        newPassword +=
+            characters[randomValues[i] % characters.length];
+
+    }
+
+    document.getElementById("password").value = newPassword;
+
+    checkPassword();
+
+}
+
+
+// CLEAR PASSWORD
+
+function clearPassword() {
+
+    document.getElementById("password").value = "";
+
+    document.getElementById("password").type = "password";
+
+    document.getElementById("showButton").textContent = "Show";
+
+    checkPassword();
+
+}
+
+</script>
+
+</body>
+</html>
